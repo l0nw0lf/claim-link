@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "api/**/*.js": {
+      "maxDuration": 200,
+      "includeFiles": "node_modules/@primuslabs/network-core-sdk/dist/**"
+    }
+  }
+}

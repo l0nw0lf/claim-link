@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Claim Link</title>
+<meta name="description" content="Pay a name. Send a claim to a GitHub name, and only the real owner can open it.">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400..800&family=Spline+Sans+Mono:wght@400..600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+<style>
+:root{--blk:#0A0A0A;--lime:#DFFF4A;--vio:#5B3BFF;--mint:#7DE3C4;--lav:#A892FF;--coral:#FF8C96;--amb:#FFC857;--off:#F4F4F0;--line:#DAD9D2;--mut:#5F5F5A;--ok:#12805C;--bad:#D6293E;--c:#DFFF4A;--disp:'Anton','Impact',sans-serif;--mono:'Spline Sans Mono',ui-monospace,monospace}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--off);color:var(--blk);font:400 18px/1.6 Inter,system-ui,sans-serif;overflow-x:hidden}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--vio);outline-offset:3px}
+.dark :focus-visible,.dark:focus-visible{outline-color:var(--lime)}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:20px}
+.dark{background:var(--blk);color:#fff}
+header.site{position:sticky;top:0;z-index:20;border-bottom:1px solid #1d1d1d}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:84px}
+.logo{display:flex;align-items:center;gap:14px;text-decoration:none;font:400 34px/1 var(--disp);text-transform:uppercase;letter-spacing:.01em}
+.logo i{width:48px;height:48px;border-radius:50%;background:var(--lime);color:var(--blk);display:grid;place-items:center;font:400 28px/1 var(--disp);font-style:normal}
+.menu{width:56px;height:56px;border-radius:50%;border:0;background:var(--lime);color:var(--blk);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+nav.main{display:none}
+nav.main.open{display:flex;flex-direction:column;position:absolute;left:0;right:0;top:100%;background:var(--blk);padding:8px 20px 24px;border-bottom:1px solid #1d1d1d}
+nav.main a{padding:16px 0;font:400 30px/1 var(--disp);text-transform:uppercase;text-decoration:none;border-bottom:1px solid #222}
+.hero{padding-block:44px 72px;display:grid;gap:44px}
+h1{margin:0;font:400 clamp(56px,13vw,100px)/.94 var(--disp);text-transform:uppercase;letter-spacing:.005em}
+h1 em{font-style:normal;color:var(--lime)}
+.lead{margin:28px 0 0;max-width:30em;color:#A6A6A0;font-size:20px;line-height:1.65}
+.ctas{display:flex;flex-wrap:wrap;gap:14px;margin-top:32px}
+.btn{min-height:64px;display:inline-flex;align-items:center;justify-content:center;gap:16px;padding:0 28px;border-radius:999px;border:1.5px solid transparent;background:transparent;color:inherit;font:600 18px Inter,sans-serif;cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:filter .15s,background .15s,color .15s}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.55;cursor:wait}
+.btn.main,.btn.ast{padding-right:12px}
+.btn.main::after,.btn.ast::after{content:"\2731";width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:20px;flex:none}
+.btn.main{background:var(--lime);color:var(--blk);border-color:var(--lime)}.btn.main::after{background:var(--blk);color:var(--lime)}
+.btn.main:hover{filter:brightness(.94)}
+.btn.alt{border-color:rgba(127,127,120,.6)}.btn.alt:hover{background:rgba(127,127,120,.18)}
+.btn.ast::after{background:var(--lime);color:var(--blk)}
+.btn.sm{min-height:52px;font-size:16px}
+.btn.warn{color:var(--coral);border-color:var(--coral)}.btn.warn:hover{background:var(--coral);color:var(--blk)}
+.light .btn.main{background:var(--blk);color:#fff;border-color:var(--blk)}.light .btn.main::after{background:var(--lime);color:var(--blk)}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.note{font-size:15px;color:var(--mut);min-height:22px}
+.note.err{color:var(--bad);font-weight:600}
+.dark .note{color:#A6A6A0}.dark .note.err{color:var(--coral)}
+figure{margin:0;display:flex;flex-direction:column;gap:20px;min-width:0}
+.tk{background:var(--off);color:var(--blk);border-radius:36px;padding:28px;display:flex;flex-direction:column;gap:20px;animation:rise .8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.tk.shock{animation:shock .5s}
+@keyframes shock{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}to{transform:none}}
+.tk-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.net{font-size:14px;color:var(--mut)}
+#stName{display:inline-block;background:var(--c);color:var(--blk);border-radius:999px;padding:9px 18px;font:700 13px Inter,sans-serif;letter-spacing:.1em;transition:background .3s}
+.tk label{display:block;font:600 13px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+.field{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:0 26px;min-height:72px}
+.field:focus-within{border-color:var(--blk);outline:3px solid var(--lime)}
+.field .at{font:400 40px/1 var(--disp);color:var(--vio)}
+.field small{font-size:15px;color:var(--mut);white-space:nowrap}
+.tk input{width:100%;min-width:0;height:68px;padding:0;border:0;border-radius:0;background:transparent;color:var(--blk);font:400 40px/1 var(--disp)}
+.tk input::placeholder{color:#B3B2AA}
+.tk input:focus{outline:none}
+.field.amt input{width:7ch;flex:none}
+#stText{color:var(--mut);font-size:16px}
+.perf{position:relative;border-top:2px dashed var(--line);margin:0 -28px}
+.perf::before,.perf::after{content:"";position:absolute;top:-15px;width:28px;height:28px;border-radius:50%;background:var(--blk)}
+.perf::before{left:-14px}.perf::after{right:-14px}
+.tk .btn{width:100%;justify-content:space-between}
+.tk .btn.alt{justify-content:center}
+.stub{display:flex;flex-direction:column;gap:12px}
+.out{display:none;padding:20px;border-radius:28px;background:var(--lime);color:var(--blk);font-size:16px;line-height:1.5;word-break:break-all}
+.out.on{display:block}.out a{font-weight:700;text-decoration:underline}
+.tick{background:var(--lime);color:var(--blk);display:flex;align-items:stretch;overflow:hidden}
+.tick-l{flex:none;background:var(--blk);color:var(--lime);display:flex;align-items:center;gap:12px;padding:0 22px;font:600 14px Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;position:relative;z-index:1;max-width:46vw}
+.tick-r{overflow:hidden;flex:1;display:flex;align-items:center;min-height:92px}
+.track{display:flex;white-space:nowrap;animation:mq 34s linear infinite;font:400 42px/1 var(--disp);text-transform:uppercase}
+.track span{margin-right:48px}
+@keyframes mq{to{transform:translateX(-50%)}}
+.sec{padding-block:88px 0;scroll-margin-top:90px}
+.eye{display:flex;align-items:center;gap:14px;font:600 15px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.eye::before{content:"";width:18px;height:18px;border-radius:50%;background:var(--vio);flex:none}
+.dark .eye::before{background:var(--lime)}
+h2{margin:16px 0 0;font:400 clamp(44px,9vw,92px)/.95 var(--disp);text-transform:uppercase}
+.sub{max-width:32em;margin:22px 0 0;color:var(--mut);font-size:19px}
+.dark .sub{color:#A6A6A0}
+.steps{list-style:none;margin:40px 0 0;padding:0;display:grid;gap:16px}
+.steps li{display:grid;grid-template-columns:80px 1fr;gap:18px;align-items:center;padding:16px;border:1.5px solid var(--line);border-radius:32px;background:#fff}
+.ic{width:80px;height:80px;border-radius:22px;display:grid;place-items:center;color:var(--blk);transition:background .3s,color .3s}
+#s1 .ic{background:var(--lime)}#s2 .ic{background:var(--lav)}#s3 .ic{background:var(--mint)}#s4 .ic{background:var(--amb)}
+.steps li.on .ic{outline:3px solid var(--blk);animation:blink .9s ease-in-out infinite}
+@keyframes blink{50%{opacity:.45}}
+.steps li.done .ic{background:var(--blk);color:var(--lime)}
+.steps li.bad .ic{background:var(--bad);color:#fff}
+.k{display:block;font:600 13px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--vio)}
+.steps b{display:block;font:700 23px/1.2 Inter,sans-serif;margin-top:2px}
+.steps .t{display:block;color:var(--mut);font-size:16px;margin-top:4px;line-height:1.45}
+.claim{margin-top:40px;padding:32px;border:1.5px solid var(--line);border-radius:36px;background:#fff;display:flex;flex-direction:column;gap:16px;max-width:760px}
+.claim h3{margin:0;font:400 clamp(34px,6vw,48px)/1 var(--disp);text-transform:uppercase;word-break:break-word}
+.claim p{margin:0;color:var(--mut);font-size:17px}
+.who{display:inline-flex;gap:8px;padding:10px 18px;border:1.5px solid var(--line);border-radius:999px;font-size:16px;width:fit-content;background:var(--off)}
+.fld{display:flex;flex-direction:column;gap:8px}.fld label{font:600 13px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.fld input{width:100%;height:60px;padding:0 24px;border:1.5px solid var(--line);border-radius:999px;background:var(--off);color:var(--blk);font:400 17px Inter,sans-serif}
+.fld input:focus{outline:3px solid var(--lime);border-color:var(--blk)}
+.band{margin-top:96px;padding-block:88px 96px}
+.lab{display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start;margin-top:44px}
+.paperwrap{flex:1 1 360px;min-width:0;max-width:540px;filter:drop-shadow(0 18px 36px rgba(0,0,0,.5))}
+.paper{position:relative;background:var(--off);color:var(--blk);padding:24px 22px 34px;font-family:var(--mono);font-size:13px;
+-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%}
+.paper.glitch{animation:gl .6s steps(2,end)}
+@keyframes gl{0%{transform:translate(0)}20%{transform:translate(-6px,2px);filter:hue-rotate(40deg)}40%{transform:translate(5px,-2px);clip-path:inset(0 0 40% 0)}60%{transform:translate(-3px,1px);clip-path:inset(30% 0 0 0)}80%{transform:translate(2px,0)}100%{transform:none}}
+.paper.scan::before{content:"";position:absolute;left:0;right:0;height:46px;top:0;background:linear-gradient(180deg,rgba(223,255,74,0),rgba(223,255,74,.8),rgba(223,255,74,0));animation:scan 1.1s ease-in-out;pointer-events:none}
+@keyframes scan{from{top:-46px}to{top:100%}}
+.paper h3{margin:0 0 4px;font:600 14px var(--mono);letter-spacing:.1em;display:flex;justify-content:space-between}
+.paper .sm{color:#77776F;font-size:11px;margin-bottom:12px}
+.big{font:600 36px var(--mono);letter-spacing:-.03em;margin:6px 0 2px;display:flex;align-items:baseline;gap:8px;font-variant-numeric:tabular-nums}
+.big small{font-size:13px;color:#77776F;font-weight:500;letter-spacing:0}
+.big.chg span{background:var(--lime);padding:0 6px;border-radius:3px}
+.kv{display:flex;justify-content:space-between;gap:14px;padding:6px 0;border-bottom:1px dashed #C9C8BF}
+.kv span:first-child{color:#77776F}.kv span:last-child{text-align:right;word-break:break-all;font-weight:500}
+.kv.chg span:last-child{background:var(--lime);padding:0 4px}
+.decrow{margin:14px 0 6px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px}
+.dec{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.08em}
+.dec i{width:12px;height:12px;border-radius:50%;background:var(--dc)}
+.dec.chg{background:var(--lime);padding:2px 6px}
+.stamp{display:inline-block;border:3px solid;border-radius:8px;padding:3px 12px;font-weight:700;font-size:17px;letter-spacing:.12em;transform:rotate(-9deg);animation:slam2 .55s cubic-bezier(.2,.9,.3,1.2) both}
+.stamp.ok{color:var(--ok)}.stamp.bad{color:var(--bad)}
+@keyframes slam2{0%{transform:scale(3) rotate(-9deg);opacity:0}55%{transform:scale(.9) rotate(-9deg);opacity:1}100%{transform:scale(1) rotate(-9deg);opacity:.95}}
+.chk{list-style:none;margin:10px 0 0;padding:0;font-size:12px;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}
+.chk li::before{content:"\2713  ";color:var(--ok);font-weight:700}.chk li.f::before{content:"\2715  ";color:var(--bad)}
+.sig{margin-top:12px;font-size:11px;color:#55554F;word-break:break-all;line-height:1.5}
+.sig a{color:var(--vio)}
+.side{flex:1 1 320px;min-width:0;max-width:520px;display:flex;flex-direction:column;gap:20px}
+.cheat,.xray{padding:26px;border:1.5px solid #2a2a2a;border-radius:32px;background:#121212;display:flex;flex-direction:column;gap:16px}
+.cheat h3,.xray h3{margin:0;font:400 36px/1 var(--disp);text-transform:uppercase}
+.xray h3{font-size:30px}
+.cheat p{margin:0;color:#A6A6A0;font-size:17px}
+.cheat .btn{min-height:56px;font-size:16px}
+.verdict{padding:16px;border-radius:24px;border:1.5px solid;display:flex;gap:14px;align-items:center;font-weight:600;line-height:1.4}
+.verdict .vi{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:20px;font-weight:700}
+.verdict.ok{border-color:rgba(125,227,196,.5);background:rgba(125,227,196,.08);color:var(--mint)}.verdict.ok .vi{background:rgba(125,227,196,.2)}
+.verdict.bad{border-color:rgba(255,140,150,.6);background:rgba(255,140,150,.1);color:var(--coral)}.verdict.bad .vi{background:rgba(255,140,150,.22)}
+.verdict.bad.go{animation:shake .45s}@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.xr{font-size:13px;line-height:1.5}
+.xr .l{color:#8d8d86;display:block;margin-bottom:2px}
+.addr{font-family:var(--mono);word-break:break-all;color:#d8d8d2}
+.addr.okc{color:var(--mint)}.addr .x{color:#fff;background:rgba(214,41,62,.9);border-radius:2px}
+.msgbox{margin:0;padding:12px 14px;border-radius:18px;background:#000;border:1px solid #2a2a2a;font:12px/1.65 var(--mono);color:#b8b8b0;word-break:break-all}
+.msgbox .d{display:block;background:rgba(223,255,74,.16);color:var(--lime);border-left:3px solid var(--lime);padding-left:6px;margin-left:-9px}
+.tiles{display:grid;gap:16px;margin-top:44px}
+.tile{border-radius:36px;padding:28px;min-height:260px;display:flex;flex-direction:column;justify-content:space-between;gap:28px}
+.tile h3{margin:0;font:400 clamp(44px,7vw,60px)/1 var(--disp);text-transform:uppercase}
+.tile p{margin:10px 0 0;font-size:17px;max-width:20em;color:#1a1a1a}
+.tile .dot{width:56px;height:56px;border-radius:50%;background:var(--blk);color:#fff;display:grid;place-items:center}
+.tile.g{background:var(--mint)}.tile.b{background:var(--lav)}.tile.r{background:var(--coral)}
+.cards{display:grid;gap:16px;margin-top:44px}
+.card{border:1.5px solid var(--line);background:#fff;border-radius:36px;padding:28px}
+.card h3{margin:0 0 10px;font:700 23px/1.2 Inter,sans-serif}
+.card p{margin:0;color:var(--mut);font-size:17px}
+.cta{background:var(--lime);color:var(--blk);margin-top:96px;padding-block:80px}
+.cta h2{font-size:clamp(52px,11vw,124px)}
+.cta .card2{margin-top:36px;background:#fff;border-radius:36px;padding:28px;display:flex;flex-direction:column;align-items:flex-start;gap:18px;max-width:560px}
+.cta .card2 p{margin:0;color:var(--mut)}
+footer.site{padding-block:64px 32px}
+.fgrid{display:grid;gap:40px}
+.fgrid p{margin:14px 0 0;color:#A6A6A0;max-width:26em}
+.fgrid h4{margin:0 0 12px;font:600 14px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--lime)}
+.fgrid a.l{display:block;padding:6px 0;color:#d8d8d2;text-decoration:none}.fgrid a.l:hover{color:var(--lime)}
+.fbot{margin-top:48px;padding-top:24px;border-top:1px solid #262626;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;color:#8d8d86;font-size:14px}
+.rv{opacity:0;transform:translateY(18px);transition:opacity .6s,transform .6s}.rv.in{opacity:1;transform:none}
+@media(min-width:800px){.steps{grid-template-columns:1fr 1fr}.steps li{grid-template-columns:96px 1fr}.ic{width:96px;height:96px}.tiles,.cards{grid-template-columns:repeat(3,1fr)}.fgrid{grid-template-columns:1.4fr 1fr 1fr}}
+@media(min-width:900px){.menu{display:none}nav.main{display:flex;flex-direction:row;position:static;padding:0;border:0;gap:6px;background:none}nav.main a{padding:10px 18px;font:600 16px Inter,sans-serif;text-transform:none;border:0;border-radius:999px}nav.main a:hover{background:#1c1c1c}}
+@media(min-width:960px){.hero{grid-template-columns:1.1fr 1fr;align-items:center;gap:56px}h1{font-size:clamp(72px,7.4vw,118px)}}
+@media(max-width:560px){.chk{grid-template-columns:1fr}.big{font-size:30px}.claim,.tk{padding:22px}.perf{margin:0 -22px}.tick-l span{display:none}.tick-l{padding:0 18px}.field{padding:0 20px}.field .at,.tk input{font-size:34px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<header class="site dark">
+<div class="wrap bar">
+<a class="logo" href="#"><i>C</i><span>ClaimLink</span></a>
+<button class="menu" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<nav class="main" id="nav" aria-label="Main"><a href="#steps">How it works</a><a href="#claim">Claim it</a><a href="#receipt">Cheat lab</a><a href="#states">Answers</a></nav>
+</div>
+</header>
+
+<div class="dark">
+<div class="wrap hero">
+<section>
+<h1>Pay a name. Only its <em>owner</em> can open it.</h1>
+<p class="lead">Make a claim for a GitHub name. Whoever signs in as that name can open it and gets a signed receipt. Then try to cheat the receipt.</p>
+<div class="ctas"><a class="btn main" href="#tk">Make a claim</a><a class="btn alt ast" href="#receipt">Try to cheat</a></div>
+</section>
+<figure>
+<div class="tk light" id="tk" data-s="SEALED">
+<div class="tk-head"><span id="stName">SEALED</span><span class="net">Base Sepolia test network</span></div>
+<div id="wal" style="display:none"><button class="btn alt sm" id="cw" type="button">Connect wallet</button><div class="note" id="wtxt" style="margin-top:8px"></div></div>
+<div><label for="to">Pay to GitHub name</label><div class="field"><span class="at" aria-hidden="true">@</span><input id="to" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="octocat"></div></div>
+<div><label for="amt">Amount</label><div class="field amt"><input id="amt" type="text" inputmode="decimal" value="0.001"><small>test ETH</small></div></div>
+<div id="stText" aria-live="polite">No claim open yet</div>
+<div class="perf" aria-hidden="true"></div>
+<div class="stub">
+<button class="btn main" id="mk">Make claim link</button>
+<button class="btn alt sm" id="sample">Open sample receipt</button>
+</div>
+</div>
+<div class="out" id="mkout"></div>
+<div class="note" id="msg">Test ETH only. Pick a name and make a claim.</div>
+</figure>
+</div>
+
+<div class="tick" aria-hidden="true">
+<div class="tick-l"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg><span>Live on test network</span></div>
+<div class="tick-r"><div class="track"><span>Pay a name</span><span aria-hidden="true">&#10033;</span><span>Only its owner can open it</span><span aria-hidden="true">&#10033;</span><span>Every receipt is signed</span><span aria-hidden="true">&#10033;</span><span>Change one letter and it fails</span><span aria-hidden="true">&#10033;</span><span>Test ETH only</span><span aria-hidden="true">&#10033;</span><span>Pay a name</span><span aria-hidden="true">&#10033;</span><span>Only its owner can open it</span><span aria-hidden="true">&#10033;</span><span>Every receipt is signed</span><span aria-hidden="true">&#10033;</span><span>Change one letter and it fails</span><span aria-hidden="true">&#10033;</span><span>Test ETH only</span><span aria-hidden="true">&#10033;</span></div></div>
+</div>
+</div>
+
+<main>
+<div class="wrap">
+<section class="sec rv" id="steps">
+<div class="eye">How it works</div>
+<h2>Four steps. No guessing.</h2>
+<ol class="steps" style="list-style:none">
+<li id="s1"><span class="ic"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><div><span class="k">Step 1</span><b>Ticket</b><span class="t">A sender signs a claim for a name.</span></div></li>
+<li id="s2"><span class="ic"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span><div><span class="k">Step 2</span><b>Sign in</b><span class="t">The owner signs in with GitHub.</span></div></li>
+<li id="s3"><span class="ic"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span><div><span class="k">Step 3</span><b>Approval</b><span class="t">The app checks the sign-in against the name.</span></div></li>
+<li id="s4"><span class="ic"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v6M12 9L5 17M12 9l7 8"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg></span><div><span class="k">Step 4</span><b>Decision</b><span class="t">All checks pass, or no decision.</span></div></li>
+</ol>
+</section>
+
+<section class="sec rv light" id="claim">
+<div class="eye">Claim it</div>
+<h2>Open your claim.</h2>
+<p class="sub">Open a claim link and sign in with GitHub. The app checks that you are the named owner.</p>
+<div class="claim">
+<h3 id="ctitle">No claim link open</h3>
+<p id="cdesc">Make a claim on the ticket above, then open the link it gives you.</p>
+<div id="cwho"></div>
+<div class="btns" id="cbtns"></div>
+<div class="fld" id="codewrap" style="display:none"><label for="code">Reviewer code (only needed for a live proof)</label><input id="code" type="password" autocomplete="off" placeholder="Paste code to run live"></div>
+<div class="note" id="cmsg"></div>
+</div>
+</section>
+</div>
+
+<section class="band dark" id="receipt">
+<div class="wrap rv">
+<div class="eye">Cheat lab</div>
+<h2>Receipt and cheat lab.</h2>
+<p class="sub">Every receipt is signed. Change even one letter and the signature no longer matches, so the receipt is rejected. Try it.</p>
+<div class="lab">
+<div class="paperwrap"><div class="paper" id="paper"><div id="paperBody">Loading receipt…</div></div></div>
+<div class="side">
+<div class="cheat">
+<h3>Try to cheat</h3>
+<p>Steal the claim or change the amount. Pick a trick and watch the receipt get caught.</p>
+<div class="btns">
+<button class="btn main" id="cheat">Change the name</button>
+<button class="btn warn" id="lim">Change the amount</button>
+<button class="btn warn" id="flip">Flip the decision</button>
+<button class="btn alt" id="restore">Restore the original</button>
+</div>
+<div class="verdict" id="verdict"><span class="vi">…</span><span>Checking signature…</span></div>
+</div>
+<div class="xray">
+<h3>Under the hood</h3>
+<div class="xr"><span class="l">The app signed receipts as</span><span class="addr okc" id="xs">…</span></div>
+<div class="xr"><span class="l">This receipt, as it is now, was signed by</span><span class="addr" id="xr">…</span></div>
+<div class="xr"><span class="l">What the signature covers (changed lines are highlighted)</span><div class="msgbox" id="xm">…</div></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<div class="wrap">
+<section class="sec rv" id="states">
+<div class="eye">The answers</div>
+<h2>Three ways it can answer.</h2>
+<p class="sub">It never guesses. If anything is off, it says so.</p>
+<div class="tiles">
+<div class="tile g"><div><span class="dot"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></div><div><h3>Claimable</h3><p>You signed in as the named owner, so the app approves the collect.</p></div></div>
+<div class="tile b"><div><span class="dot"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h12"/></svg></span></div><div><h3>Not claimable</h3><p>You are a different name than the claim, or it has expired.</p></div></div>
+<div class="tile r"><div><span class="dot"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div><div><h3>No decision</h3><p>A check failed, so it refuses to decide instead of guessing.</p></div></div>
+</div>
+</section>
+
+<section class="sec rv" id="honest">
+<div class="eye">Straight talk</div>
+<h2>What the receipt does and doesn’t prove.</h2>
+<div class="cards">
+<div class="card"><h3>Sign-in shows the owner</h3><p>GitHub sign-in is how this app knows you own the name. The app’s server checks it, so you trust that server for this step.</p></div>
+<div class="card"><h3>The contract holds the funds</h3><p>Test ETH sits in a contract on Base Sepolia. It only pays out with an approval signed by this app, and only to the owner of the name.</p></div>
+<div class="card"><h3>Signed by Claim Link</h3><p>The signature comes from this app’s own wallet, not from GitHub. Test network only: test ETH, and nothing here is audited.</p></div>
+</div>
+</section>
+</div>
+
+<section class="cta">
+<div class="wrap">
+<div class="eye">Ready when you are</div>
+<h2>Send your first claim.</h2>
+<div class="card2 light"><p>Pick a GitHub name, set a test amount, and get a claim link in seconds.</p><a class="btn main" href="#tk">Make a claim</a></div>
+</div>
+</section>
+</main>
+
+<footer class="site dark">
+<div class="wrap">
+<div class="fgrid">
+<div><a class="logo" href="#"><i>C</i><span>ClaimLink</span></a><p>Pay a GitHub name. Only the real owner can open the claim.</p></div>
+<div><h4>Explore</h4><a class="l" href="#steps">How it works</a><a class="l" href="#claim">Claim it</a><a class="l" href="#receipt">Cheat lab</a></div>
+<div><h4>Learn</h4><a class="l" href="#states">The answers</a><a class="l" href="#honest">What it proves</a></div>
+</div>
+<div class="fbot"><span>Claim Link, a demo build on the Base Sepolia test network.</span><span>Receipts are checked in your browser, not on our server.</span></div>
+</div>
+</footer>
+
+<script>
+var SIGNER='0xB17e822DAB6b872263fa0dED2249Ef1E7f38735e';
+function receiptMessage(r){return ['ClaimLink receipt v1','to: github:'+r.to,'amount: '+r.amount+' ETH','ticket: '+r.ticketId,'expires: '+r.exp,'proved_name: github:'+r.provedName,'decision: '+r.decision,'task: '+r.taskId,'proof_time: '+r.proofTime,'signer: '+r.signer].join('\n');}
+var $=function(i){return document.getElementById(i)};
+var REDUCE=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+var orig=null,cur=null;
+var COL={SEALED:'#DFFF4A',PROVING:'#FFC857',CLAIMABLE:'#7DE3C4','NOT CLAIMABLE':'#A892FF','NO DECISION':'#FF8C96'};
+var TXT={SEALED:'No claim open yet',PROVING:'Proving the profile and recording it…',CLAIMABLE:'Owner proved, claim open','NOT CLAIMABLE':'Not the owner, or expired','NO DECISION':'A check failed, no decision made'};
+
+/* ---------- ticket state ---------- */
+function core(state,quiet){
+ $('tk').setAttribute('data-s',state);
+ document.documentElement.style.setProperty('--c',COL[state]||'#DFFF4A');
+ $('stName').textContent=state;
+ $('stText').textContent=TXT[state]||'';
+}
+function flash(good){
+ if(!good){var t=$('tk');t.classList.remove('shock');void t.offsetWidth;t.classList.add('shock');if(navigator.vibrate)try{navigator.vibrate([60,40,90])}catch(e){}}
+}
+
+
+/* ---------- helpers ---------- */
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fmtTs(ms){var n=Number(ms);return n?new Date(n).toISOString().replace('T',' ').slice(0,19)+' UTC':'-'}
+function kv(a,b,c){return'<div class="kv'+(c||'')+'"><span>'+a+'</span><span>'+esc(b)+'</span></div>'}
+function recover(r){try{if(!r.signature||!window.ethers)return '';return ethers.utils.verifyMessage(receiptMessage(r),r.signature)}catch(e){return ''}}
+function diffAddr(a,b){if(!a)return'<span class="x">could not read a signer</span>';var o='';for(var i=0;i<a.length;i++){o+=(b&&a[i].toLowerCase()===b[i].toLowerCase())?esc(a[i]):'<span class="x">'+esc(a[i])+'</span>'}return o}
+
+/* ---------- render ---------- */
+function render(opts){
+ opts=opts||{};if(!cur)return;
+ var r=cur,rec=recover(r),ok=!!rec&&rec.toLowerCase()===SIGNER.toLowerCase();
+ var cht=orig&&orig.to!==r.to,cha=orig&&String(orig.amount)!==String(r.amount),chd=orig&&orig.decision!==r.decision;
+ var dc=COL[r.decision]||'#999';if(r.decision==='CLAIMABLE')dc='#12805C';else if(r.decision==='NOT CLAIMABLE')dc='#5B3BFF';else if(r.decision==='NO DECISION')dc='#D6293E';
+ var h='<h3><span>CLAIM LINK RECEIPT</span><span>v1</span></h3><div class="sm">claim for a GitHub name</div>'+
+  '<div class="big'+(cht?' chg':'')+'" style="font-size:26px"><span>@'+esc(r.to)+'</span></div>'+
+  '<div class="sm" style="margin-top:6px">amount</div><div class="big'+(cha?' chg':'')+'" style="font-size:30px"><span>'+esc(r.amount)+'</span><small>test ETH</small></div>'+
+  '<div class="decrow"><div class="dec'+(chd?' chg':'')+'" style="--dc:'+dc+'"><i></i>'+esc(r.decision)+'</div><div class="stamp '+(ok?'ok':'bad')+'">'+(ok?'VERIFIED':'REJECTED')+'</div></div>';
+ if(r.reason)h+='<div class="sig">'+esc(r.reason)+'</div>';
+ h+=kv('Proved name',r.provedName?'@'+r.provedName:'-')+kv('Ticket',r.ticketId)+kv('Expires',fmtTs(r.exp))+kv('Source',r.source)+kv('Proof task',r.taskId?r.taskId.slice(0,10)+'…'+r.taskId.slice(-6):'-')+kv('Proof time',r.proofTime?fmtTs(r.proofTime):'-');
+ if(r.checks&&r.checks.length)h+='<ul class="chk">'+r.checks.map(function(c){return'<li class="'+(c.pass?'':'f')+'">'+esc(c.name)+'</li>'}).join('')+'</ul>';
+ if(r.reportTxHash)h+='<div class="sig"><a href="https://sepolia.basescan.org/tx/'+esc(r.reportTxHash)+'" target="_blank" rel="noopener">View the proof on Base Sepolia ↗</a></div>';
+ h+='<div class="sig">signature '+esc((r.signature||'').slice(0,42))+'…</div>';
+ $('paperBody').innerHTML=h;
+ var p=$('paper');
+ if(opts.glitch){p.classList.remove('glitch');void p.offsetWidth;p.classList.add('glitch')}
+ if(opts.scan&&!REDUCE){p.classList.remove('scan');void p.offsetWidth;p.classList.add('scan')}
+ var v=$('verdict');
+ v.className='verdict '+(ok?'ok':'bad')+(opts.glitch?' go':'');
+ v.innerHTML=ok?'<span class="vi">✓</span><span>Signature matches. This is exactly what the box signed.</span>':
+  '<span class="vi">✕</span><span>'+(r.signature?'REJECTED. The receipt was changed after it was signed.':'This receipt has no signature.')+'</span>';
+ $('xs').textContent=SIGNER;
+ $('xr').innerHTML=diffAddr(rec,SIGNER);$('xr').className='addr'+(ok?' okc':'');
+ var A=receiptMessage(orig||r).split('\n'),B=receiptMessage(r).split('\n');
+ $('xm').innerHTML=B.map(function(l,i){var d=A[i]!==l;var t=esc(l.length>46?l.slice(0,22)+'…'+l.slice(-14):l);return d?'<div class="d">'+t+'</div>':'<div>'+t+'</div>'}).join('');
+ if(ok)core(r.decision,opts.quiet);else core('NO DECISION',opts.quiet);
+ if(!ok)$('stText').textContent=r.signature?'Receipt rejected: it was altered':'No signature';
+ return ok;
+}
+function setSteps(mode,decision,bad){
+ ['s1','s2','s3','s4'].forEach(function(id){$(id).className=''});
+ if(mode==='done'){['s1','s2','s3'].forEach(function(id){$(id).className='done'});$('s4').className=(bad||decision==='NO DECISION')?'bad':'done'}
+}
+function setReceipt(r){orig=r;cur=Object.assign({},r);render({scan:true});flash(true);setSteps('done',r.decision)}
+function tamper(patch){if(!orig)return;cur=Object.assign({},orig,patch);render({glitch:true});flash(false);setSteps('done',cur.decision,true)}
+$('cheat').onclick=function(){if(!orig)return;tamper({to:orig.to.length>3?orig.to.slice(0,-1)+(orig.to.slice(-1)==='x'?'y':'x'):orig.to+'x'})};
+$('lim').onclick=function(){if(!orig)return;var a=parseFloat(orig.amount);tamper({amount:String(+(a*10).toFixed(4))})};
+$('flip').onclick=function(){if(!orig)return;tamper({decision:orig.decision==='CLAIMABLE'?'NOT CLAIMABLE':'CLAIMABLE'})};
+$('restore').onclick=function(){if(!orig)return;cur=Object.assign({},orig);render({scan:true});flash(true);setSteps('done',cur.decision)};
+$('sample').onclick=function(){loadSeed(true)};
+function loadSeed(scroll){
+ fetch('/seed.json',{cache:'no-store'}).then(function(x){if(!x.ok)throw 0;return x.json()}).then(function(r){if(!r.to)throw 0;setReceipt(r);if(scroll)$('receipt').scrollIntoView({behavior:'smooth'})})
+ .catch(function(){$('paperBody').textContent='No sample receipt yet.';$('verdict').innerHTML='<span class="vi">–</span><span>Waiting for a receipt.</span>'});
+}
+
+/* ---------- make a claim ---------- */
+$('mk').onclick=function(){
+ if(CONTRACT)return sendServer();
+ var msg=$('msg'),to=$('to').value.trim().replace(/^@/,''),amt=$('amt').value.trim();
+ var b=$('mk');b.disabled=true;msg.className='note';msg.textContent='Signing the claim…';
+ fetch('/api/ticket',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to:to,amount:amt})})
+ .then(function(x){return x.json().then(function(j){return{ok:x.ok,j:j}})}).then(function(o){
+  b.disabled=false;
+  if(!o.ok){msg.className='note err';msg.textContent=o.j.error||'Could not make the claim.';return}
+  msg.textContent='Claim made. Open the link to claim it.';
+  var out=$('mkout');out.className='out on';
+  out.innerHTML='<b>Claim for @'+esc(o.j.to)+': '+esc(o.j.amount)+' test ETH</b><br><a id="lnk" href="'+esc(o.j.link)+'">Open the claim link</a><br><button class="btn alt" id="cp" style="min-height:44px;margin-top:10px;padding:0 18px;font-size:15px">Copy link</button>';
+  $('cp').onclick=function(){try{navigator.clipboard.writeText(o.j.link);$('cp').textContent='Copied'}catch(e){$('cp').textContent='Press and hold the link to copy'}};
+ }).catch(function(){b.disabled=false;msg.className='note err';msg.textContent='The request stopped. Try again.'});
+};
+
+/* ---------- claim it ---------- */
+var params=new URLSearchParams(location.search),T=params.get('t')||'',C=(params.get('c')||'').replace(/[^0-9]/g,'').slice(0,9),me=null,tkn=null,ready=false,CONTRACT='',APP_SIGNER='';
+function readT(s){try{var j=JSON.parse(atob(s.replace(/-/g,'+').replace(/_/g,'/')));return(j&&j.to&&j.amount)?j:null}catch(e){return null}}
+function claimUI(){
+ var title=$('ctitle'),desc=$('cdesc'),who=$('cwho'),btns=$('cbtns'),cm=$('cmsg');
+ btns.innerHTML='';who.innerHTML='';$('codewrap').style.display='none';cm.className='note';cm.textContent='';
+ var gh=params.get('github');
+ if(gh==='failed'||gh==='cancelled'||gh==='badticket'){cm.className='note err';cm.textContent=gh==='cancelled'?'GitHub sign-in was cancelled.':gh==='badticket'?'That claim link is not valid or has expired.':'GitHub sign-in did not work. Try again.'}
+ if(params.get('deploy')&&!CONTRACT&&APP_SIGNER){return deployUI()}
+ if(C){return escrowUI()}
+ if(!T||!tkn){title.textContent='No claim link open';desc.textContent='Make a claim on the ticket above, then open the link it gives you.';return}
+ title.textContent='Claim for @'+tkn.to+': '+tkn.amount+' test ETH';
+ var exp=Number(tkn.exp);desc.textContent=(exp>Date.now()?'Open until '+new Date(exp).toUTCString()+'.':'This claim link has expired.');
+ if(!ready){cm.className='note err';cm.textContent='Live claims are not set up yet.';return}
+ if(!me){
+  desc.textContent+=' Sign in with GitHub to show you are the owner. The app reads only your public name.';
+  var b=document.createElement('button');b.className='btn main';b.textContent='Sign in with GitHub';
+  b.onclick=function(){location.href='/api/github/start?t='+encodeURIComponent(T)};btns.appendChild(b);return}
+ who.innerHTML='<span class="who">Signed in as <b>@'+esc(me)+'</b></span>';
+ $('codewrap').style.display='flex';
+ var run=document.createElement('button');run.className='btn main';run.id='run';run.textContent='Check and claim';run.onclick=doClaim;btns.appendChild(run);
+ var out=document.createElement('button');out.className='btn alt';out.style.cssText='min-height:48px;padding:0 20px;font-size:15px';out.textContent='Sign out';
+ out.onclick=function(){fetch('/api/session',{method:'DELETE'}).then(function(){location.href='/?t='+encodeURIComponent(T)+'#claim'})};btns.appendChild(out);
+}
+function doClaim(){
+ var cm=$('cmsg'),b=$('run');b.disabled=true;cm.className='note';cm.textContent='Checking…';core('PROVING');startSteps();
+ fetch('/api/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket:T,code:$('code').value.trim()})})
+ .then(function(x){return x.json().then(function(j){return{ok:x.ok,j:j}})}).then(function(o){
+  b.disabled=false;stopSteps();
+  if(o.ok&&o.j.receipt){cm.className='note';cm.textContent='Done. Your receipt is below.';setReceipt(o.j.receipt);$('receipt').scrollIntoView({behavior:'smooth'})}
+  else{cm.className='note err';cm.textContent=o.j.error||'No decision was made.';core(o.j.decision==='NO DECISION'?'NO DECISION':'SEALED');if(o.j.decision==='NO DECISION'){setSteps('done','NO DECISION',true);flash(false)}else setSteps('reset')}
+ }).catch(function(){b.disabled=false;stopSteps();cm.className='note err';cm.textContent='The request stopped. No decision was made.';core('NO DECISION');setSteps('done','NO DECISION',true);flash(false)});
+}
+var timers=[];
+function startSteps(){
+ timers.forEach(clearTimeout);timers=[];setSteps('reset');
+ function st(i,t,txt){timers.push(setTimeout(function(){for(var k=1;k<i;k++)$('s'+k).className='done';$('s'+i).className='on';$('cmsg').className='note';$('cmsg').textContent=txt},t))}
+ st(1,0,'Step 1 of 4: checking the claim link…');
+ st(2,800,'Step 2 of 4: checking your GitHub sign-in…');
+ st(3,2500,'Step 3 of 4: proving your profile and recording it on-chain (the slow part)…');
+}
+function stopSteps(){timers.forEach(clearTimeout);timers=[]}
+
+
+/* ---------- wallet, send, collect, deploy ---------- */
+var EABI=['constructor(address _attester)','function deposit(string name,uint64 expiry) payable returns (uint256)','function claim(uint256 id,address recipient,bytes sig)','function refund(uint256 id)','function deposits(uint256) view returns (address sender,uint64 expiry,bool closed,uint256 amount,string name)','event Deposited(uint256 indexed id,address indexed sender,string name,uint256 amount,uint64 expiry)'];
+var CHEX='0x14a34',wp=null,wsig=null,waddr='';
+var EIF=null;
+function shortA(a){return a.slice(0,6)+'…'+a.slice(-4)}
+function walletRow(){$('mk').textContent='Send test ETH';$('msg').textContent='Pick a GitHub name and an amount. The app sends the test ETH for you. No wallet needed. Only that name\u2019s owner can collect it.'}
+function werr(e){var m=String((e&&(e.reason||e.message))||e||'');if(e&&(e.code===4001||e.code==='ACTION_REJECTED'||/rejected|denied/i.test(m)))return 'You cancelled in your wallet.';if(/insufficient funds/i.test(m))return 'Not enough test ETH in this wallet for the amount plus network fee.';return m.length>160?m.slice(0,160)+'…':m}
+var PUB=null;
+function pub(){return PUB||(PUB=new ethers.providers.JsonRpcProvider('https://sepolia.base.org'))}
+function connectWallet(){
+ if(!window.ethereum)return Promise.reject(new Error('No wallet found. Open this page inside your wallet app’s browser (MetaMask, Coinbase Wallet or Rainbow).'));
+ var eth=window.ethereum;
+ return eth.request({method:'eth_requestAccounts'}).then(function(a){
+  if(!a||!a[0])throw new Error('No account was shared from your wallet.');
+  waddr=ethers.utils.getAddress(a[0]);
+  return eth.request({method:'wallet_switchEthereumChain',params:[{chainId:CHEX}]}).catch(function(e){
+   if(e&&e.code===4902)return eth.request({method:'wallet_addEthereumChain',params:[{chainId:CHEX,chainName:'Base Sepolia',nativeCurrency:{name:'Ether',symbol:'ETH',decimals:18},rpcUrls:['https://sepolia.base.org'],blockExplorerUrls:['https://sepolia.basescan.org']}]});
+   throw e})
+ }).then(function(){
+  var t=shortA(waddr);if($('wtxt'))$('wtxt').textContent=t;if($('cw'))$('cw').textContent='Wallet connected';
+  return pub().getBalance(waddr).then(function(b){t=shortA(waddr)+' · '+(+ethers.utils.formatEther(b)).toFixed(4)+' test ETH';if($('wtxt'))$('wtxt').textContent=t;return waddr}).catch(function(){return waddr})
+ })
+}
+function waitTx(h){return new Promise(function(res,rej){var n=0;(function p(){pub().getTransactionReceipt(h).then(function(r){if(r){r.status===0?rej(new Error('The transaction failed on the network.')):res(r)}else if(++n>80)rej(new Error('Still waiting. Check your wallet activity.'));else setTimeout(p,3000)}).catch(function(){if(++n>80)rej(new Error('The network is busy. Check your wallet activity.'));else setTimeout(p,4000)})})()})}
+function sendTx(to,data,value,gas){
+ var tx={from:waddr,data:data,gas:'0x'+gas.toString(16)};
+ if(to)tx.to=to;if(value&&!value.isZero())tx.value=ethers.utils.hexValue(value);
+ return window.ethereum.request({method:'eth_sendTransaction',params:[tx]}).then(waitTx)
+}
+function iface(){return EIF||(EIF=new ethers.utils.Interface(EABI))}
+function sendDeposit(){
+ var msg=$('msg'),to=$('to').value.trim().replace(/^@/,'').toLowerCase(),amt=$('amt').value.trim(),b=$('mk');
+ msg.className='note';
+ if(!/^[a-z0-9](?:[a-z0-9-]{0,38})$/.test(to)){msg.className='note err';msg.textContent='Enter a GitHub name, like octocat.';return}
+ if(!/^\d*\.?\d{1,6}$/.test(amt)||!(+amt>0)||+amt>0.05){msg.className='note err';msg.textContent='Enter an amount above 0 and up to 0.05 test ETH.';return}
+ b.disabled=true;msg.textContent='Connecting your wallet…';
+ connectWallet().then(function(){
+  msg.textContent='Confirm the transaction in your wallet…';
+  var tx=sendTx(CONTRACT,iface().encodeFunctionData('deposit',[to,Math.floor(Date.now()/1000)+7*86400]),ethers.utils.parseEther(amt),300000);msg.textContent='Sending… waiting for the network.';return tx
+ }).then(function(rc){
+  var id=null;
+  rc.logs.forEach(function(l){try{var p=iface().parseLog(l);if(p.name==='Deposited')id=p.args.id.toString()}catch(e){}});
+  if(!id)throw new Error('Sent, but the claim number was not found. Check your wallet history.');
+  var link=location.origin+'/?c='+id;
+  b.disabled=false;msg.textContent='Sent. Share the link with @'+to+'. It stays open for 7 days.';
+  var out=$('mkout');out.className='out on';
+  out.innerHTML='<b>'+esc(amt)+' test ETH for @'+esc(to)+'</b><br><a href="'+esc(link)+'">'+esc(link)+'</a><br><button class="btn alt" id="cp" style="min-height:44px;margin-top:10px;padding:0 18px;font-size:15px">Copy link</button>';
+  $('cp').onclick=function(){try{navigator.clipboard.writeText(link);$('cp').textContent='Copied'}catch(e){$('cp').textContent='Press and hold the link to copy'}};
+  connectWallet().catch(function(){});
+ }).catch(function(e){b.disabled=false;msg.className='note err';msg.textContent=werr(e)});
+}
+function sendServer(){
+ var msg=$('msg'),to=$('to').value.trim().replace(/^@/,'').toLowerCase(),amt=$('amt').value.trim(),b=$('mk');
+ msg.className='note';
+ if(!/^[a-z0-9](?:[a-z0-9-]{0,38})$/.test(to)){msg.className='note err';msg.textContent='Enter a GitHub name, like octocat.';return}
+ if(!/^\d*\.?\d{1,6}$/.test(amt)||!(+amt>0)||+amt>0.002){msg.className='note err';msg.textContent='Enter an amount above 0 and up to 0.002 test ETH.';return}
+ b.disabled=true;msg.textContent='Sending test ETH\u2026 this takes about 10 seconds.';
+ fetch('/api/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:to,amount:amt})})
+ .then(function(x){return x.json().then(function(j){return{ok:x.ok,j:j}})}).then(function(o){
+  b.disabled=false;
+  if(!o.ok){msg.className='note err';msg.textContent=o.j.error||'Could not send. Try again.';return}
+  var link=o.j.link;msg.textContent='Sent. Share this link with @'+o.j.name+'. It stays open for 7 days.';
+  var out=$('mkout');out.className='out on';
+  out.innerHTML='<b>'+esc(o.j.amount)+' test ETH for @'+esc(o.j.name)+'</b><br><a href="'+esc(link)+'">'+esc(link)+'</a><br><button class="btn alt" id="cp" style="min-height:44px;margin-top:10px;padding:0 18px;font-size:15px">Copy link</button> <a href="https://sepolia.basescan.org/tx/'+esc(o.j.tx)+'" target="_blank" rel="noopener">See it on Base Sepolia \u2197</a>';
+  $('cp').onclick=function(){try{navigator.clipboard.writeText(link);$('cp').textContent='Copied'}catch(e){$('cp').textContent='Press and hold the link to copy'}};
+ }).catch(function(){b.disabled=false;msg.className='note err';msg.textContent='The request stopped. Try again.'});
+}
+function readDeposit(id){
+ var urls=['https://base-sepolia-rpc.publicnode.com','https://sepolia.base.org','https://base-sepolia.drpc.org'],n=0;
+ return new Promise(function(res,rej){(function t(){
+  new ethers.Contract(CONTRACT,EABI,new ethers.providers.JsonRpcProvider(urls[n],{chainId:84532,name:'base-sepolia'})).deposits(id).then(res).catch(function(e){if(++n<urls.length)t();else rej(e)})
+ })()})
+}
+function escrowUI(){
+ var title=$('ctitle'),desc=$('cdesc'),who=$('cwho'),btns=$('cbtns'),cm=$('cmsg');
+ title.textContent='Claim #'+C;desc.textContent='Reading the deposit…';
+ if(!CONTRACT){desc.textContent='';cm.className='note err';cm.textContent='Claims are not set up yet.';return}
+ readDeposit(C).then(function(d){
+  if(d.amount.isZero()){desc.textContent='There is no deposit with this number.';return}
+  var amt=ethers.utils.formatEther(d.amount),exp=Number(d.expiry)*1000,left=exp<Date.now();
+  title.textContent=amt+' test ETH for @'+d.name;
+  if(d.closed){desc.textContent='This deposit was already collected or taken back.';core('NOT CLAIMABLE');return}
+  if(left){desc.textContent='This deposit has expired. It can no longer be collected.';core('NOT CLAIMABLE');return}
+  desc.textContent='Open until '+new Date(exp).toUTCString()+'. Only the owner of the GitHub name @'+d.name+' can collect it.';
+  if(!ready){cm.className='note err';cm.textContent='GitHub sign-in is not set up yet.';return}
+  if(!me){var b=document.createElement('button');b.className='btn main';b.textContent='Sign in with GitHub';b.onclick=function(){location.href='/api/github/start?c='+encodeURIComponent(C)};btns.appendChild(b);return}
+  who.innerHTML='<span class="who">Signed in as <b>@'+esc(me)+'</b></span>';
+  var out=document.createElement('button');out.className='btn alt';out.style.cssText='min-height:48px;padding:0 20px;font-size:15px';out.textContent='Sign out';
+  out.onclick=function(){fetch('/api/session',{method:'DELETE'}).then(function(){location.href='/?c='+encodeURIComponent(C)+'#claim'})};
+  if(me.toLowerCase()!==d.name.toLowerCase()){cm.className='note err';cm.textContent='This deposit is for @'+d.name+', but you are signed in as @'+me+'.';core('NOT CLAIMABLE');btns.appendChild(out);return}
+  var fw=document.createElement('div');fw.className='fld';fw.innerHTML='<label for="raddr">Wallet address to receive it</label><input id="raddr" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="0x\u2026 (any Base Sepolia address)">';
+  var go=document.createElement('button');go.className='btn main';go.textContent='Collect';
+  go.onclick=function(){
+   var addr=$('raddr').value.trim();
+   if(!/^0x[0-9a-fA-F]{40}$/.test(addr)){cm.className='note err';cm.textContent='Paste a wallet address that starts with 0x and has 42 characters.';return}
+   go.disabled=true;cm.className='note';cm.textContent='Checking your GitHub sign-in and collecting\u2026 about 10 seconds.';core('PROVING');
+   fetch('/api/collect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:C,recipient:addr})}).then(function(x){return x.json().then(function(j){if(!x.ok&&x.status!==202)throw new Error(j.error||'Not approved.');return j})})
+   .then(function(j){
+    core('CLAIMABLE');cm.className='note';cm.innerHTML='Collected. '+esc(amt)+' test ETH went to '+esc(addr.slice(0,8))+'\u2026'+esc(addr.slice(-6))+'. <a href="https://sepolia.basescan.org/tx/'+esc(j.tx)+'" target="_blank" rel="noopener">See it on Base Sepolia \u2197</a>';go.style.display='none';fw.style.display='none';
+   }).catch(function(e){go.disabled=false;core('SEALED');cm.className='note err';cm.textContent=String(e.message||e).slice(0,200)})};
+  btns.appendChild(fw);btns.appendChild(go);btns.appendChild(out);
+ }).catch(function(){desc.textContent='';cm.className='note err';cm.textContent='Could not read the deposit. Check the link and try again.'});
+}
+function deployUI(){
+ var title=$('ctitle'),desc=$('cdesc'),btns=$('cbtns'),cm=$('cmsg'),who=$('cwho');
+ title.textContent='Owner setup: deploy the contract';
+ desc.textContent='Owner only. Sign in with GitHub as the app owner. The app’s own wallet pays the small test-ETH fee and puts the escrow contract on Base Sepolia. No wallet connection needed.';
+ if(!ready){cm.className='note err';cm.textContent='GitHub sign-in is not set up yet.';return}
+ if(!me){var s=document.createElement('button');s.className='btn main';s.textContent='Sign in with GitHub';s.onclick=function(){location.href='/api/github/start?deploy=1'};btns.appendChild(s);return}
+ who.innerHTML='<span class="who">Signed in as <b>@'+esc(me)+'</b></span>';
+ var b=document.createElement('button');b.className='btn main';b.textContent='Deploy contract';
+ b.onclick=function(){b.disabled=true;cm.className='note';cm.textContent='Deploying… this can take up to two minutes. Keep this page open.';
+  fetch('/api/deploy',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(function(x){return x.json().then(function(j){return{ok:x.ok,s:x.status,j:j}})}).then(function(o){
+   if(o.j&&o.j.address&&(o.ok||o.s===202||o.s===409)){cm.className='note';cm.innerHTML=(o.s===409?'Already set up. ':'Deployed. ')+'Contract address (public, safe to share): <b style="word-break:break-all">'+esc(o.j.address)+'</b><br>Send this address to Claude in chat.'+(o.j.message?'<br>'+esc(o.j.message):'');return}
+   b.disabled=false;cm.className='note err';cm.textContent=(o.j&&o.j.error)||'The deployment did not finish. Try again.'
+  }).catch(function(){b.disabled=false;cm.className='note err';cm.textContent='The request stopped. Wait a minute, then check before trying again.'})};
+ btns.appendChild(b);
+}
+
+/* ---------- reveal on scroll ---------- */
+(function(){var els=document.querySelectorAll('.rv');
+ if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});return}
+ var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.08});
+ els.forEach(function(e){io.observe(e)});
+ setTimeout(function(){els.forEach(function(e){e.classList.add('in')})},2500);
+})();
+
+core('SEALED',true);loadSeed(false);
+tkn=T?readT(T):null;
+fetch('/api/session',{cache:'no-store'}).then(function(x){return x.json()}).then(function(j){ready=!!j.ready;me=j.user&&j.user.login||null;CONTRACT=j.contract||'';APP_SIGNER=j.signer||'';if(CONTRACT)walletRow();claimUI()}).catch(function(){claimUI()});
+
+/* ---------- menu ---------- */
+(function(){var b=$('menu'),n=$('nav');if(!b)return;
+ function set(o){n.classList.toggle('open',o);b.setAttribute('aria-expanded',o?'true':'false')}
+ b.onclick=function(){set(!n.classList.contains('open'))};
+ n.addEventListener('click',function(e){if(e.target.tagName==='A')set(false)});
+})();
+</script>
+</body></html>
